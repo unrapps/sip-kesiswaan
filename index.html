@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="id" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SIP-KESISWAAN // AI Command Center</title>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  
+  <style>
+    :root {
+      --bg-dark: #060b19;
+      --glass-bg: rgba(15, 23, 42, 0.72);
+      --glass-border: rgba(56, 189, 248, 0.25);
+      --neon-cyan: #00f2fe;
+      --neon-purple: #8b5cf6;
+    }
+    body {
+      background-color: var(--bg-dark);
+      background-image: 
+        radial-gradient(circle at 15% 20%, rgba(139, 92, 246, 0.15) 0%, transparent 40%),
+        radial-gradient(circle at 85% 80%, rgba(0, 242, 254, 0.12) 0%, transparent 40%),
+        linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 35px 35px, 35px 35px;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      color: #e2e8f0;
+      min-height: 100vh;
+    }
+    .font-cyber { font-family: 'Orbitron', sans-serif; letter-spacing: 0.8px; }
+    .cyber-card {
+      background: var(--glass-bg);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--glass-border);
+      border-radius: 16px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
+    }
+    .school-header {
+      background: linear-gradient(135deg, rgba(15, 23, 42, 0.9), rgba(30, 41, 59, 0.85));
+      border-bottom: 1px solid rgba(0, 242, 254, 0.3);
+      padding: 14px 0;
+    }
+    .logo-wrapper {
+      width: 58px; height: 58px; border-radius: 14px; padding: 4px;
+      background: linear-gradient(135deg, var(--neon-cyan), var(--neon-purple));
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .logo-wrapper img { width: 100%; height: 100%; object-fit: contain; border-radius: 10px; background: #0f172a; }
+    .school-title {
+      font-weight: 800; font-size: 1.2rem;
+      background: linear-gradient(90deg, #ffffff, #38bdf8);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin: 0;
+    }
+    .clock-widget {
+      background: rgba(6, 11, 25, 0.75); border: 1px solid rgba(0, 242, 254, 0.3);
+      border-radius: 12px; padding: 8px 16px; text-align: right;
+    }
+    .live-time { font-family: 'Orbitron', sans-serif; font-size: 1.25rem; font-weight: 700; color: var(--neon-cyan); }
+    .ai-banner {
+      background: linear-gradient(90deg, rgba(139, 92, 246, 0.16), rgba(0, 242, 254, 0.12));
+      border: 1px solid rgba(139, 92, 246, 0.45); border-radius: 14px;
+    }
+    .form-control, .form-select {
+      background-color: rgba(15, 23, 42, 0.85) !important;
+      border: 1px solid rgba(148, 163, 184, 0.25) !important;
+      color: #f8fafc !important; border-radius: 10px; padding: 10px 14px;
+    }
+    .camera-box {
+      border: 1.5px dashed rgba(0, 242, 254, 0.45); background: rgba(6, 11, 25, 0.6);
+      border-radius: 12px; padding: 14px; text-align: center; cursor: pointer;
+    }
+    #previewFoto { max-height: 150px; border-radius: 10px; border: 1px solid var(--neon-cyan); margin-top: 10px; display: none; }
+    .nav-pills .nav-link { color: #94a3b8; border-radius: 10px; padding: 10px 18px; }
+    .nav-pills .nav-link.active { background: linear-gradient(135deg, #0284c7, #6366f1); color: #fff; }
+    .badge-ringan { background: rgba(16, 185, 129, 0.2); color: #34d399; border: 1px solid #10b981; }
+    .badge-sedang { background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid #f59e0b; }
+    .badge-berat { background: rgba(239, 68, 68, 0.2); color: #f87171; border: 1px solid #ef4444; }
+    .btn-cyber {
+      background: linear-gradient(135deg, #00f2fe 0%, #4facfe 50%, #8b5cf6 100%);
+      border: none; color: #060b19; font-weight: 700; border-radius: 10px;
+    }
+    .loading-overlay {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(6, 11, 25, 0.92); backdrop-filter: blur(8px);
+      z-index: 9999; display: flex; justify-content: center; align-items: center; flex-direction: column;
+    }
+    .cyber-spinner {
+      width: 56px; height: 56px; border: 4px solid rgba(0, 242, 254, 0.15);
+      border-top-color: var(--neon-cyan); border-bottom-color: var(--neon-purple);
+      border-radius: 50%; animation: spin 1s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .table { --bs-table-bg: transparent; color: #e2e8f0; }
+    .table thead th { background-color: rgba(30, 41, 59, 0.8); color: #38bdf8; font-size: 0.82rem; text-transform: uppercase; }
+  </style>
+</head>
+<body>
+
+  <!-- Loading Overlay -->
+  <div id="loader" class="loading-overlay" style="display:none;">
+    <div class="cyber-spinner"></div>
+    <p id="loaderText" class="mt-3 font-cyber text-info small">MENYINKRONKAN NEURAL DATABASE...</p>
+  </div>
+
+  <!-- Layar Login Operator -->
+  <div id="loginScreen" class="container d-flex justify-content-center align-items-center" style="min-height: 100vh;">
+    <div class="cyber-card p-4 p-md-5 text-center" style="max-width: 430px; width: 100%;">
+      <div class="logo-wrapper mx-auto mb-3" style="width:72px; height:72px;">
+        <img id="loginLogo" src="https://cdn-icons-png.flaticon.com/512/8074/8074788.png" alt="Logo">
+      </div>
+      <h4 class="font-cyber text-info mb-1">SIP-KESISWAAN</h4>
+      <p class="small text-secondary mb-4">Masukkan Email Guru/Admin yang terdaftar di database sekolah</p>
+      <form id="formLogin">
+        <div class="mb-3 text-start">
+          <label class="form-label small text-info fw-semibold">Email Sekolah / Google</label>
+          <input type="email" id="inputEmailLogin" class="form-control" placeholder="nama@guru.sma.belajar.id" required>
+        </div>
+        <button type="submit" class="btn btn-cyber w-100 py-2">
+          <i class="bi bi-shield-lock me-1"></i> MASUK KE SISTEM
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Aplikasi Utama (Tampil Setelah Login) -->
+  <div id="mainApp" style="display:none;">
+    <header class="school-header sticky-top shadow-lg">
+      <div class="container">
+        <div class="row align-items-center g-3">
+          <div class="col-lg-7 col-md-7 d-flex align-items-center gap-3">
+            <div class="logo-wrapper">
+              <img id="schoolLogo" src="" alt="Logo Sekolah">
+            </div>
+            <div>
+              <div class="d-flex align-items-center gap-2">
+                <h1 id="schoolName" class="school-title font-cyber">NAMA SEKOLAH</h1>
+                <span class="badge bg-info bg-opacity-10 text-info border border-info border-opacity-25 small">GITHUB-CLOUD</span>
+              </div>
+              <p id="schoolTagline" class="small text-secondary fst-italic mb-0"></p>
+              <div class="mt-1 small text-secondary">
+                <i class="bi bi-person-badge text-info me-1"></i>Operator: <span id="lblUserName" class="text-white fw-semibold"></span> 
+                <span id="lblUserRole" class="badge bg-secondary bg-opacity-25 text-info ms-1"></span>
+                <button class="btn btn-sm btn-link text-danger text-decoration-none py-0 ms-2" onclick="logoutApp()"><i class="bi bi-box-arrow-right"></i> Keluar</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-lg-5 col-md-5 d-flex justify-content-md-end">
+            <div class="clock-widget w-100 w-md-auto">
+              <div id="realTimeClock" class="live-time">00:00:00</div>
+              <div id="realTimeDate" class="small text-light">Memuat tanggal...</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div class="container my-4">
+      <!-- AI Behavioral Insight -->
+      <div class="ai-banner p-3 mb-4 shadow">
+        <div class="row align-items-center g-3">
+          <div class="col-lg-8">
+            <div class="d-flex align-items-center gap-2 mb-1">
+              <span class="font-cyber text-info small fw-bold"><i class="bi bi-cpu-fill me-1"></i>AI BEHAVIORAL ANALYTICS // LIVE TELEMETRY</span>
+            </div>
+            <p id="aiSummaryText" class="mb-0 small text-light">Menganalisis pola kedisiplinan siswa...</p>
+          </div>
+          <div class="col-lg-4">
+            <div class="d-flex justify-content-lg-end gap-2">
+              <div class="px-3 py-2 rounded bg-dark bg-opacity-50 border border-secondary border-opacity-25 text-center">
+                <div class="small text-secondary" style="font-size: 0.7rem;">TOTAL KASUS</div>
+                <div id="aiTotalKasus" class="font-cyber fw-bold text-info fs-5">0</div>
+              </div>
+              <div class="px-3 py-2 rounded bg-dark bg-opacity-50 border border-danger border-opacity-50 text-center">
+                <div class="small text-secondary" style="font-size: 0.7rem;">STATUS SP / KRITIS</div>
+                <div id="aiSiswaKritis" class="font-cyber fw-bold text-danger fs-5">0</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Grafik Interaktif -->
+      <div class="cyber-card p-3 p-md-4 mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+          <div>
+            <h6 class="font-cyber text-info mb-0"><i class="bi bi-bar-chart-steps me-2"></i>ANALISIS KOMPARASI PELANGGARAN ANTAR KELAS</h6>
+          </div>
+          <div class="btn-group btn-group-sm">
+            <button type="button" class="btn btn-outline-info active" id="btnModeKasus" onclick="switchChartMode('kasus')">Jumlah Kasus</button>
+            <button type="button" class="btn btn-outline-info" id="btnModePoin" onclick="switchChartMode('poin')">Total Poin</button>
+          </div>
+        </div>
+        <div style="position: relative; height: 260px; width: 100%;">
+          <canvas id="classComparisonChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Navigasi -->
+      <ul class="nav nav-pills mb-4 cyber-card p-2 gap-2">
+        <li class="nav-item">
+          <button class="nav-link active fw-semibold" data-bs-toggle="pill" data-bs-target="#tab-input" type="button"><i class="bi bi-cpu me-1"></i> Input Pelanggaran</button>
+        </li>
+        <li class="nav-item">
+          <button class="nav-link fw-semibold" data-bs-toggle="pill" data-bs-target="#tab-riwayat" type="button"><i class="bi bi-activity me-1"></i> Log Aktivitas Live</button>
+        </li>
+        <li class="nav-item" id="navAdminTab" style="display:none;">
+          <button class="nav-link fw-semibold" data-bs-toggle="pill" data-bs-target="#tab-monitoring" type="button"><i class="bi bi-radar me-1"></i> Radar SP & Cetak PDF</button>
+        </li>
+      </ul>
+
+      <div class="tab-content">
+        <!-- TAB 1 -->
+        <div class="tab-pane fade show active" id="tab-input">
+          <div class="cyber-card p-4">
+            <form id="formPelanggaran">
+              <div class="row g-3">
+                <div class="col-md-4">
+                  <label class="form-label small text-info fw-semibold">Tanggal Kejadian</label>
+                  <input type="date" id="tanggal" class="form-control" required>
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label small text-info fw-semibold">Pilih Kelas</label>
+                  <select id="selectKelas" class="form-select" onchange="filterSiswaByKelas()" required>
+                    <option value="">-- Pilih Kelas --</option>
+                  </select>
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label small text-info fw-semibold">Identitas Siswa</label>
+                  <select id="selectSiswa" class="form-select" required disabled>
+                    <option value="">-- Pilih Kelas Dahulu --</option>
+                  </select>
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label small text-info fw-semibold">Tingkat Pelanggaran</label>
+                  <select id="selectKategori" class="form-select" onchange="filterJenisPelanggaran()" required>
+                    <option value="">-- Semua Kategori --</option>
+                    <option value="Ringan">🟢 Ringan</option>
+                    <option value="Sedang">🟡 Sedang</option>
+                    <option value="Berat">🔴 Berat</option>
+                  </select>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label small text-info fw-semibold">Jenis Pelanggaran</label>
+                  <select id="selectJenis" class="form-select" onchange="updatePoinPreview()" required>
+                    <option value="">-- Pilih Jenis Pelanggaran --</option>
+                  </select>
+                </div>
+                <div class="col-md-2">
+                  <label class="form-label small text-info fw-semibold">Poin</label>
+                  <input type="text" id="poinDisplay" class="form-control font-cyber fw-bold text-center text-danger fs-5" readonly value="0">
+                </div>
+                <div class="col-md-7">
+                  <label class="form-label small text-info fw-semibold">Kronologi / Catatan Lapangan</label>
+                  <textarea id="keterangan" class="form-control" rows="4" required></textarea>
+                </div>
+                <div class="col-md-5">
+                  <label class="form-label small text-info fw-semibold">Foto Bukti (Opsional)</label>
+                  <div class="camera-box" onclick="document.getElementById('inputFoto').click()">
+                    <i class="bi bi-camera-fill text-info fs-3"></i>
+                    <div class="small text-light fw-semibold mt-1">Ambil Foto / Pilih Galeri</div>
+                    <input type="file" id="inputFoto" accept="image/*" capture="environment" class="d-none" onchange="prosesKompresiFoto(event)">
+                    <img id="previewFoto" src="" alt="Preview">
+                  </div>
+                  <div id="btnHapusFotoWrap" class="text-end mt-1" style="display:none;">
+                    <button type="button" class="btn btn-sm btn-link text-danger p-0" onclick="hapusFoto()">Hapus Foto</button>
+                  </div>
+                </div>
+                <div class="col-12 text-end mt-3">
+                  <button type="submit" class="btn btn-cyber px-4 py-2"><i class="bi bi-send-check-fill me-2"></i>KIRIM DATA KE SERVER</button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <!-- TAB 2 -->
+        <div class="tab-pane fade" id="tab-riwayat">
+          <div class="cyber-card p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <h5 class="font-cyber text-info mb-0 fs-6">20 LOG PELANGGARAN TERBARU</h5>
+              <button class="btn btn-sm btn-outline-info" onclick="loadData()"><i class="bi bi-arrow-repeat me-1"></i>Sinkronkan</button>
+            </div>
+            <div class="table-responsive">
+              <table class="table table-hover align-middle">
+                <thead>
+                  <tr><th>Tanggal</th><th>Siswa</th><th>Kelas</th><th>Level</th><th>Pelanggaran</th><th>Poin</th><th>Bukti</th><th>Pelapor</th></tr>
+                </thead>
+                <tbody id="tbodyLogs"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 3 -->
+        <div class="tab-pane fade" id="tab-monitoring">
+          <div class="cyber-card p-4">
+            <div class="row align-items-center mb-3 g-2">
+              <div class="col-md-6"><h5 class="font-cyber text-warning mb-0 fs-6">RADAR AKUMULASI POIN & CETAK SP PDF</h5></div>
+              <div class="col-md-6"><input type="text" id="searchSiswa" class="form-control form-control-sm" placeholder="🔍 Cari nama, NIS, atau kelas..." onkeyup="renderTableMonitoring()"></div>
+            </div>
+            <div class="table-responsive">
+              <table class="table table-hover align-middle">
+                <thead>
+                  <tr><th>NIS</th><th>Nama Siswa</th><th>Kelas</th><th class="text-center">Total Poin</th><th class="text-center">Status</th><th class="text-center">Aksi</th></tr>
+                </thead>
+                <tbody id="tbodyMonitoring"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Bukti Foto -->
+  <div class="modal fade" id="modalBuktiFoto" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content cyber-card border-info">
+        <div class="modal-header border-secondary border-opacity-25">
+          <h6 class="modal-title font-cyber text-info" id="modalBuktiTitle">BUKTI PELANGGARAN</h6>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body text-center">
+          <img id="modalBuktiImg" src="" class="img-fluid rounded border border-info">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notifikasi Bersih -->
+  <div class="toast-container position-fixed top-0 end-0 p-3" style="z-index: 10000;">
+    <div id="cyberToast" class="toast align-items-center border-0" role="alert" style="background: rgba(15, 23, 42, 0.95); border: 1px solid #00f2fe !important;">
+      <div class="d-flex">
+        <div id="cyberToastBody" class="toast-body fw-semibold text-white"></div>
+        <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    // GANTI DENGAN URL WEB APP (/exec) APPS SCRIPT ANDA
+    const API_URL = "https://script.google.com/macros/s/AKfycbz_1ZV7lWWynHy5MBJVpmO0HvEkmPt2JLsVr0yRbTBLzNnFV-5S9xilAAXkMUmkAFlJ/exec";
+
+    const SCHOOL_CONFIG = {
+      namaSekolah: "SMA NEGERI 1 SUKABUMI",
+      tagline: "The Leading School Distinct As The Winner",
+      logoUrl: "https://cdn-icons-png.flaticon.com/512/8074/8074788.png"
+    };
+
+    let activeUser = null;
+    let masterSiswa = [], masterPelanggaran = [], recentLogsCache = [];
+    let classChartInstance = null, latestChartData = {}, compressedPhotoBase64 = "";
+
+    document.addEventListener("DOMContentLoaded", () => {
+      document.getElementById('schoolName').textContent = SCHOOL_CONFIG.namaSekolah;
+      document.getElementById('schoolTagline').textContent = `"${SCHOOL_CONFIG.tagline}"`;
+      document.getElementById('schoolLogo').src = SCHOOL_CONFIG.logoUrl;
+      document.getElementById('loginLogo').src = SCHOOL_CONFIG.logoUrl;
+
+      updateLiveClock();
+      setInterval(updateLiveClock, 1000);
+      document.getElementById('tanggal').value = new Date().toISOString().split('T')[0];
+
+      // Cek sesi login tersimpan
+      const savedSession = localStorage.getItem('sip_kesiswaan_user');
+      if (savedSession) {
+        activeUser = JSON.parse(savedSession);
+        initMainApp();
+      }
+    });
+
+    function showLoader(text = "MEMPROSES...") {
+      document.getElementById('loaderText').textContent = text;
+      document.getElementById('loader').style.display = 'flex';
+    }
+    function hideLoader() { document.getElementById('loader').style.display = 'none'; }
+
+    function showNotif(pesan, isError = false) {
+      const toastEl = document.getElementById('cyberToast');
+      toastEl.style.borderColor = isError ? '#ef4444' : '#00f2fe';
+      document.getElementById('cyberToastBody').innerHTML = isError 
+        ? `<i class="bi bi-exclamation-triangle-fill text-danger me-2"></i>${pesan}` 
+        : `<i class="bi bi-check-circle-fill text-info me-2"></i>${pesan}`;
+      new bootstrap.Toast(toastEl, { delay: 3200 }).show();
+    }
+
+    // LOGIN HANDLER
+    document.getElementById('formLogin').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      const email = document.getElementById('inputEmailLogin').value.trim();
+      showLoader("MEMVERIFIKASI KREDENSIAL...");
+      try {
+        const res = await fetch(`${API_URL}?action=login&email=${encodeURIComponent(email)}`);
+        const data = await res.json();
+        hideLoader();
+        if (data.status === 'success') {
+          activeUser = data.user;
+          localStorage.setItem('sip_kesiswaan_user', JSON.stringify(activeUser));
+          initMainApp();
+        } else {
+          showNotif(data.message, true);
+        }
+      } catch (err) {
+        hideLoader();
+        showNotif("Gagal terhubung ke server database.", true);
+      }
+    });
+
+    function initMainApp() {
+      document.getElementById('loginScreen').style.setProperty('display', 'none', 'important');
+      document.getElementById('mainApp').style.display = 'block';
+      document.getElementById('lblUserName').textContent = activeUser.nama;
+      document.getElementById('lblUserRole').textContent = activeUser.role;
+      if (activeUser.role === 'Admin_Kesiswaan') {
+        document.getElementById('navAdminTab').style.display = 'block';
+      }
+      loadData();
+    }
+
+    function logoutApp() {
+      localStorage.removeItem('sip_kesiswaan_user');
+      location.reload();
+    }
+
+    function updateLiveClock() {
+      const now = new Date();
+      document.getElementById('realTimeClock').textContent = now.toTimeString().split(' ')[0] + " WIB";
+      document.getElementById('realTimeDate').textContent = now.toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+    }
+
+    function prosesKompresiFoto(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const MAX_WIDTH = 320;
+          let w = img.width, h = img.height;
+          if (w > MAX_WIDTH) { h = Math.round(h * (MAX_WIDTH / w)); w = MAX_WIDTH; }
+          canvas.width = w; canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+
+          let q = 0.6, dataUrl = canvas.toDataURL('image/jpeg', q);
+          while (dataUrl.length > 42000 && q > 0.15) { q -= 0.08; dataUrl = canvas.toDataURL('image/jpeg', q); }
+          compressedPhotoBase64 = dataUrl;
+          const prev = document.getElementById('previewFoto');
+          prev.src = dataUrl; prev.style.display = 'inline-block';
+          document.getElementById('btnHapusFotoWrap').style.display = 'block';
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function hapusFoto() {
+      compressedPhotoBase64 = "";
+      document.getElementById('inputFoto').value = "";
+      document.getElementById('previewFoto').style.display = 'none';
+      document.getElementById('btnHapusFotoWrap').style.display = 'none';
+    }
+
+    async function loadData() {
+      showLoader("MENYINKRONKAN NEURAL DATABASE...");
+      try {
+        const response = await fetch(`${API_URL}?action=getBundle`);
+        const res = await response.json();
+        masterSiswa = res.siswa || [];
+        masterPelanggaran = res.pelanggaran || [];
+        recentLogsCache = res.logs || [];
+
+        const kelasSet = [...new Set(masterSiswa.map(s => s.kelas))].sort();
+        const selectKelas = document.getElementById('selectKelas');
+        selectKelas.innerHTML = '<option value="">-- Pilih Kelas --</option>' + kelasSet.map(k => `<option value="${k}">${k}</option>`).join('');
+
+        filterJenisPelanggaran();
+        renderLogs(recentLogsCache);
+        renderTableMonitoring();
+
+        if (res.ai) {
+          document.getElementById('aiSummaryText').textContent = res.ai.status;
+          document.getElementById('aiTotalKasus').textContent = res.ai.totalKasus;
+          document.getElementById('aiSiswaKritis').textContent = res.ai.siswaKritis;
+          latestChartData = res.ai.chartData || {};
+          renderClassChart(latestChartData, 'kasus');
+        }
+        hideLoader();
+      } catch (err) {
+        hideLoader();
+        showNotif("Gagal memuat database: " + err.message, true);
+      }
+    }
+
+    function filterSiswaByKelas() {
+      const kelas = document.getElementById('selectKelas').value;
+      const selectSiswa = document.getElementById('selectSiswa');
+      if (!kelas) { selectSiswa.disabled = true; return; }
+      const filtered = masterSiswa.filter(s => s.kelas === kelas);
+      selectSiswa.innerHTML = '<option value="">-- Pilih Siswa --</option>' + filtered.map(s => `<option value="${s.nis}" data-nama="${s.nama}">${s.nama} (${s.nis})</option>`).join('');
+      selectSiswa.disabled = false;
+    }
+
+    function filterJenisPelanggaran() {
+      const kat = document.getElementById('selectKategori').value;
+      const filtered = kat ? masterPelanggaran.filter(p => p.kategori === kat) : masterPelanggaran;
+      document.getElementById('selectJenis').innerHTML = '<option value="">-- Pilih Jenis Pelanggaran --</option>' + 
+        filtered.map(p => `<option value="${p.jenis}" data-poin="${p.poin}" data-kat="${p.kategori}">[${p.kategori}] ${p.jenis} (+${p.poin} Poin)</option>`).join('');
+      document.getElementById('poinDisplay').value = 0;
+    }
+
+    function updatePoinPreview() {
+      const opt = document.getElementById('selectJenis').selectedOptions[0];
+      document.getElementById('poinDisplay').value = "+" + (opt.getAttribute('data-poin') || 0);
+      if (opt.getAttribute('data-kat')) document.getElementById('selectKategori').value = opt.getAttribute('data-kat');
+    }
+
+    document.getElementById('formPelanggaran').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      const selSiswa = document.getElementById('selectSiswa');
+      const payload = {
+        action: 'simpanPelanggaran',
+        data: {
+          tanggal: document.getElementById('tanggal').value,
+          nis: selSiswa.value,
+          namaSiswa: selSiswa.selectedOptions[0].getAttribute('data-nama'),
+          kelas: document.getElementById('selectKelas').value,
+          kategori: document.getElementById('selectKategori').value,
+          jenisPelanggaran: document.getElementById('selectJenis').value,
+          poin: document.getElementById('poinDisplay').value.replace('+', ''),
+          pelapor: activeUser.nama,
+          keterangan: document.getElementById('keterangan').value,
+          fotoBase64: compressedPhotoBase64
+        }
+      };
+
+      showLoader("MENYIMPAN DATA KE SERVER...");
+      try {
+        const response = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        const res = await response.json();
+        if (res.status === 'success') {
+          showNotif(res.message, false);
+          document.getElementById('formPelanggaran').reset();
+          hapusFoto();
+          document.getElementById('tanggal').value = new Date().toISOString().split('T')[0];
+          document.getElementById('selectSiswa').disabled = true;
+          loadData();
+        } else {
+          hideLoader();
+          showNotif(res.message, true);
+        }
+      } catch (err) {
+        hideLoader();
+        showNotif("Gagal mengirim data: " + err.message, true);
+      }
+    });
+
+    function renderLogs(logs) {
+      document.getElementById('tbodyLogs').innerHTML = logs.map((l, idx) => {
+        const badge = l.kategori === 'Ringan' ? 'badge-ringan' : (l.kategori === 'Sedang' ? 'badge-sedang' : 'badge-berat');
+        const hasPhoto = l.buktiData && l.buktiData.startsWith('data:image');
+        const btn = hasPhoto ? `<button class="btn btn-sm btn-outline-info py-0 px-2" onclick="bukaModalBukti(${idx})"><i class="bi bi-image"></i> Lihat</button>` : `-`;
+        return `<tr>
+          <td class="small text-secondary">${l.tanggal}</td>
+          <td class="fw-semibold text-white">${l.nama}</td>
+          <td><span class="badge bg-secondary bg-opacity-25">${l.kelas}</span></td>
+          <td><span class="badge ${badge}">${l.kategori}</span></td>
+          <td><div>${l.jenis}</div><small class="text-secondary">${l.keterangan}</small></td>
+          <td class="font-cyber fw-bold text-danger">+${l.poin}</td>
+          <td>${btn}</td>
+          <td class="small text-info">${l.pelapor}</td>
+        </tr>`;
+      }).join('');
+    }
+
+    function bukaModalBukti(idx) {
+      const item = recentLogsCache[idx];
+      document.getElementById('modalBuktiTitle').textContent = `BUKTI: ${item.nama} (${item.kelas})`;
+      document.getElementById('modalBuktiImg').src = item.buktiData;
+      new bootstrap.Modal(document.getElementById('modalBuktiFoto')).show();
+    }
+
+    function renderTableMonitoring() {
+      const kw = document.getElementById('searchSiswa').value.toLowerCase();
+      const sorted = [...masterSiswa].filter(s => s.nama.toLowerCase().includes(kw) || s.kelas.toLowerCase().includes(kw) || s.nis.includes(kw))
+        .sort((a, b) => b.totalPoin - a.totalPoin).slice(0, 50);
+
+      document.getElementById('tbodyMonitoring').innerHTML = sorted.map(s => {
+        const badge = s.status === 'AMAN' ? 'badge-ringan' : (s.status.includes('SP') ? 'badge-sedang' : 'badge-berat');
+        const btn = s.totalPoin >= 25 ? `<button class="btn btn-sm btn-warning fw-semibold py-1 px-2" onclick="cetakSpPdf('${s.nis}', '${s.nama}')"><i class="bi bi-file-earmark-pdf-fill me-1"></i>Cetak SP</button>` : `-`;
+        return `<tr>
+          <td class="small text-secondary">${s.nis}</td>
+          <td class="fw-semibold text-white">${s.nama}</td>
+          <td>${s.kelas}</td>
+          <td class="text-center font-cyber fw-bold text-info">${s.totalPoin}</td>
+          <td class="text-center"><span class="badge ${badge}">${s.status}</span></td>
+          <td class="text-center">${btn}</td>
+        </tr>`;
+      }).join('');
+    }
+
+    async function cetakSpPdf(nis, nama) {
+      showLoader(`MERAKIT PDF SP (${nama.toUpperCase()})...`);
+      try {
+        const response = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'generatePDF', nis: nis })
+        });
+        const res = await response.json();
+        hideLoader();
+        if (res.status === 'success') {
+          const bytes = Uint8Array.from(atob(res.base64), c => c.charCodeAt(0));
+          const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+          const a = document.createElement('a'); a.href = url; a.download = res.fileName; a.click();
+          window.open(url, '_blank');
+        } else {
+          showNotif(res.message, true);
+        }
+      } catch (err) {
+        hideLoader();
+        showNotif("Gagal membuat PDF: " + err.message, true);
+      }
+    }
+
+    function switchChartMode(mode) {
+      document.getElementById('btnModeKasus').classList.toggle('active', mode === 'kasus');
+      document.getElementById('btnModePoin').classList.toggle('active', mode === 'poin');
+      renderClassChart(latestChartData, mode);
+    }
+
+    function renderClassChart(chartData, mode = 'kasus') {
+      const ctx = document.getElementById('classComparisonChart');
+      const labels = Object.keys(chartData).sort();
+      if (classChartInstance) classChartInstance.destroy();
+      const datasets = mode === 'kasus' ? [
+        { label: 'Ringan', data: labels.map(k => chartData[k].Ringan), backgroundColor: 'rgba(16, 185, 129, 0.75)' },
+        { label: 'Sedang', data: labels.map(k => chartData[k].Sedang), backgroundColor: 'rgba(245, 158, 11, 0.8)' },
+        { label: 'Berat', data: labels.map(k => chartData[k].Berat), backgroundColor: 'rgba(239, 68, 68, 0.85)' }
+      ] : [
+        { label: 'Total Poin', data: labels.map(k => chartData[k].totalPoin), backgroundColor: 'rgba(0, 242, 254, 0.65)' }
+      ];
+      classChartInstance = new Chart(ctx, {
+        type: 'bar', data: { labels, datasets },
+        options: { responsive: true, maintainAspectRatio: false, scales: { x: { stacked: mode === 'kasus' }, y: { stacked: mode === 'kasus', beginAtZero: true } } }
+      });
+    }
+  </script>
+</body>
+</html>
